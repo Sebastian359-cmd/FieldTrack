@@ -1,0 +1,164 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Roles del sistema
+enum RolUsuario {
+  ADMIN
+  INSPECTOR
+}
+
+// Estados de una inspección
+enum EstadoInspeccion {
+  PENDIENTE
+  EN_PROGRESO
+  COMPLETADA
+  CANCELADA
+}
+
+// Estados de una asignación
+enum EstadoAsignacion {
+  ASIGNADA
+  EN_PROGRESO
+  COMPLETADA
+  CANCELADA
+}
+
+// Resultados de una inspección
+enum ResultadoInspeccion {
+  APROBADO
+  OBSERVADO
+  RECHAZADO
+}
+
+// Usuarios del sistema
+model Usuario {
+  id       String     @id @default(uuid()) @db.Uuid
+  nombre   String     @db.VarChar(100)
+  apellido String     @db.VarChar(100)
+  correo   String     @unique @db.VarChar(150)
+  password String
+  telefono String?    @db.VarChar(20)
+  rol      RolUsuario @default(INSPECTOR)
+  activo   Boolean    @default(true)
+
+  inspeccionesCreadas Inspeccion[]  @relation("CreadorInspecciones")
+  asignaciones        Asignacion[]
+  dispositivos        Dispositivo[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+// Inspecciones creadas por administradores
+model Inspeccion {
+  id              String           @id @default(uuid()) @db.Uuid
+  titulo          String           @db.VarChar(150)
+  descripcion     String?          @db.Text
+  ubicacion       String           @db.VarChar(250)
+  fechaProgramada DateTime?
+  estado          EstadoInspeccion @default(PENDIENTE)
+
+  creadorId String  @db.Uuid
+  creador   Usuario @relation("CreadorInspecciones", fields: [creadorId], references: [id])
+
+  asignaciones Asignacion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([estado])
+  @@index([fechaProgramada])
+  @@map("inspecciones")
+}
+
+// Asignaciones de inspectores
+model Asignacion {
+  id              String           @id @default(uuid()) @db.Uuid
+  estado          EstadoAsignacion @default(ASIGNADA)
+  fechaAsignacion DateTime         @default(now())
+
+  usuarioId String  @db.Uuid
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  inspeccionId String     @db.Uuid
+  inspeccion   Inspeccion @relation(fields: [inspeccionId], references: [id])
+
+  registros Registro[]
+
+  @@unique([usuarioId, inspeccionId])
+  @@index([usuarioId])
+  @@index([inspeccionId])
+  @@map("asignaciones")
+}
+
+// Resultados registrados por los inspectores
+model Registro {
+  id            String              @id @default(uuid()) @db.Uuid
+  clientId      String              @unique @db.Uuid
+  observaciones String?             @db.Text
+  resultado     ResultadoInspeccion
+  fechaRegistro DateTime            @default(now())
+
+  asignacionId String     @db.Uuid
+  asignacion   Asignacion @relation(fields: [asignacionId], references: [id])
+
+  dispositivoId String?      @db.Uuid
+  dispositivo   Dispositivo? @relation(fields: [dispositivoId], references: [id])
+
+  fotografias Fotografia[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([asignacionId])
+  @@index([fechaRegistro])
+  @@map("registros")
+}
+
+// Fotografías de evidencia
+model Fotografia {
+  id       String  @id @default(uuid()) @db.Uuid
+  url      String  @db.VarChar(500)
+  nombre   String? @db.VarChar(200)
+  tipoMime String? @db.VarChar(100)
+  tamano   Int?
+
+  registroId String   @db.Uuid
+  registro   Registro @relation(fields: [registroId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([registroId])
+  @@map("fotografias")
+}
+
+// Dispositivos móviles de los inspectores
+model Dispositivo {
+  id             String    @id @default(uuid()) @db.Uuid
+  identificador  String    @unique @db.VarChar(150)
+  nombre         String?   @db.VarChar(100)
+  ultimaConexion DateTime?
+
+  usuarioId String  @db.Uuid
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  registros Registro[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("dispositivos")
+}
