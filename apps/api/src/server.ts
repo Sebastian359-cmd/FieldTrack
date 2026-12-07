@@ -1,27 +1,69 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import "dotenv/config";
+
+import { connectDatabase, disconnectDatabase } from "./config/database.js";
+import { prisma } from "./config/prisma.js";
+import usuarioRoutes from "./routes/usuarios/usuarios.routes.js";
+import authRoutes from "./routes/auth/auth.routes.js";
 
 const app = express();
+const PORT = Number(process.env.PORT) || 3000;
 
-const PORT = process.env.PORT || 3000;
-
-// Middlewares
+// Middlewares globales
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
+app.use("/api/usuarios", usuarioRoutes);
+app.use("/api/auth", authRoutes);
 
-// Ruta de prueba
+// Ruta de salud de la API
 app.get("/api/health", (_req, res) => {
+  res.status(200).json({
+    status: "success",
+    message: "FIELDTRACK API funcionando correctamente",
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Ruta para comprobar PostgreSQL
+app.get("/api/health/db", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+
     res.status(200).json({
-        status: "success",
-        message: "FIELDTRACK API funcionando correctamente",
-        timestamp: new Date().toISOString()
+      status: "success",
+      message: "Conexión con PostgreSQL establecida correctamente"
     });
+  } catch (error) {
+    console.error("Error al consultar PostgreSQL:", error);
+
+    res.status(500).json({
+      status: "error",
+      message: "Error al consultar la base de datos"
+    });
+  }
 });
 
 // Iniciar servidor
-app.listen(PORT, () => {
+const startServer = async (): Promise<void> => {
+  await connectDatabase();
+
+  app.listen(PORT, () => {
     console.log(`FIELDTRACK API ejecutándose en http://localhost:${PORT}`);
-});
+  });
+};
+
+// Cierre controlado
+const shutdown = async (): Promise<void> => {
+  console.log("\nCerrando FIELDTRACK API...");
+
+  await disconnectDatabase();
+  process.exit(0);
+};
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+startServer();
