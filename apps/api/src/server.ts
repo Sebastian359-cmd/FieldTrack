@@ -7,6 +7,10 @@ import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { prisma } from "./config/prisma.js";
 import usuarioRoutes from "./routes/usuarios/usuarios.routes.js";
 import authRoutes from "./routes/auth/auth.routes.js";
+import inspeccionRoutes from "./routes/inspecciones/inspecciones.routes.js";
+import asignacionRoutes from "./routes/asignaciones/asignacion.routes.js";
+import registroRoutes from "./routes/registros/registro.routes.js";
+import dispositivoRoutes from "./routes/dispositivos/dispositivo.routes.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -17,6 +21,14 @@ app.use(cors());
 app.use(express.json());
 app.use("/api/usuarios", usuarioRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/inspecciones", inspeccionRoutes);
+app.use("/api/registros", registroRoutes);
+app.use("/api/asignaciones", asignacionRoutes);
+app.use("/api/usuarios", usuarioRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/inspecciones", inspeccionRoutes);
+app.use("/api/asignaciones", asignacionRoutes);
+app.use("/api/dispositivos", dispositivoRoutes);
 
 // Ruta de salud de la API
 app.get("/api/health", (_req, res) => {

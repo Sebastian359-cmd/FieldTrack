@@ -1,6 +1,6 @@
 
 import bcrypt from "bcryptjs";
-import { UsuarioRepository } from "../../repositories/usuarios/usuarios.repository.js";
+import { UsuarioRepository } from "../../repositories/usuarios/usuario.repository.js";
 
 interface CrearUsuarioDTO {
   nombre: string;

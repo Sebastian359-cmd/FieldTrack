@@ -2,7 +2,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-import { UsuarioRepository } from "../../repositories/usuarios/usuarios.repository.js";
+import { UsuarioRepository } from "../../repositories/usuarios/usuario.repository.js";
 
 interface LoginDTO {
   correo: string;

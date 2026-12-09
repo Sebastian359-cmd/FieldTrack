@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { UsuarioService } from "../../services/usuarios/usuarios.services.js";
+import { UsuarioService } from "../../services/usuarios/usuario.services.js";
 
 export const UsuarioController = {
 
